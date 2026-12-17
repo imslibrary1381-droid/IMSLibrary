@@ -61,8 +61,14 @@ export async function GET() {
     });
 
     return NextResponse.json(formattedBooks);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Public Shelf Catalog Engine Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : typeof error === "string"
+        ? error
+        : "Failed to load catalog";
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams, notFound } from "next/navigation";
 import { Plus, BookOpen, Hash, Edit3, Trash2, Library, RefreshCw, X, RotateCcw, ChevronRight } from "lucide-react";
 
@@ -70,9 +70,7 @@ function HeadingsContent() {
   const queryBookId = searchParams.get("bookId") || "";
   const queryChapterId = searchParams.get("chapterId") || "";
 
-if (isNotFound) {
-    notFound();
-  }
+
 
   // Check login first
   useEffect(() => {
@@ -115,7 +113,7 @@ if (searchParams.toString().length > 0) {
         return res.json();
       })
       .then((data) => {
-        const booksArray = Array.isArray(data) ? data : [];
+        const booksArray: BookOption[] = Array.isArray(data) ? data : [];
         setBooks(booksArray);
 
         if (queryBookId) {
@@ -134,7 +132,7 @@ if (searchParams.toString().length > 0) {
         }
       })
       .catch((err) => console.error("Error fetching books:", err));
-  }, [checkingAuth, activeUserId, queryBookId]);
+  }, [checkingAuth, activeUserId, queryBookId, searchParams, router]);
 
 
 // 🎯 CHANGE 4: Modified Chapter collection engine to inherit context state parameter validations
@@ -150,7 +148,7 @@ useEffect(() => {
         return res.json();
       })
       .then((data) => {
-        const chaptersArray = Array.isArray(data) ? data : [];
+        const chaptersArray: ChapterOption[] = Array.isArray(data) ? data : [];
         setChapters(chaptersArray);
 
         if (queryChapterId) {
@@ -168,29 +166,31 @@ useEffect(() => {
       .catch((err) => console.error("Error fetching chapters:", err));
   }, [formData.book_id, activeUserId, queryChapterId]);
 
-  const fetchHeadings = (chapterId: string) => {
-    if (!chapterId || !activeUserId) {
-      setHeadings([]);
-      return;
-    }
-    setHeadingsLoading(true);
+       const fetchHeadings = useCallback(
+    (chapterId: string) => {
+      if (!chapterId || !activeUserId) {
+        setHeadings([]);
+        return;
+      }
+      setHeadingsLoading(true);
 
-    fetch(`/api/workspace/headings?chapterId=${chapterId}&userId=${activeUserId}`)
-      .then((res) => {
-        if (res.status === 403) setIsNotFound(true);
-        if (!res.ok) throw new Error("Failed to load headings");
-        return res.json();
-      })
-      .then((data) => setHeadings(Array.isArray(data) ? data : []))
-      .catch((err) => console.error("Error fetching headings:", err))
-      .finally(() => setHeadingsLoading(false));
-  };
-
+      fetch(`/api/workspace/headings?chapterId=${chapterId}&userId=${activeUserId}`)
+        .then((res) => {
+          if (res.status === 403) setIsNotFound(true);
+          if (!res.ok) throw new Error("Failed to load headings");
+          return res.json();
+        })
+        .then((data) => setHeadings(Array.isArray(data) ? data : []))
+        .catch((err) => console.error("Error fetching headings:", err))
+        .finally(() => setHeadingsLoading(false));
+    },
+    [activeUserId]
+  );
   useEffect(() => {
     fetchHeadings(formData.chapter_id);
-  }, [formData.chapter_id, activeUserId]);
+  }, [formData.chapter_id, activeUserId, fetchHeadings]);
 
-  const fetchRecycleBin = async () => {
+    const fetchRecycleBin = useCallback(async () => {
     if (!activeUserId) return;
     setDeletedLoading(true);
     try {
@@ -203,13 +203,15 @@ useEffect(() => {
     } finally {
       setDeletedLoading(false);
     }
-  };
+  }, [activeUserId]);
 
   useEffect(() => {
     if (activeUserId) {
       fetchRecycleBin();
     }
-  }, [activeUserId]);
+  }, [activeUserId, fetchRecycleBin]);
+
+
 
   const toggleBookExpand = (bookId: number) => {
     setExpandedBooks((prev) => ({ ...prev, [bookId]: !prev[bookId] }));
@@ -377,21 +379,13 @@ const handleSubmit = async (e: React.FormEvent) => {
 
 
   const selectedChapter = chapters.find((c) => c.id.toString() === formData.chapter_id);
+  if (isNotFound) {
+    notFound();
+  }
   const isEditing = editingHeadingId !== null;
   const totalDeletedHeadings = deletedGroups.reduce((sum, b) => sum + b.deleted_count, 0);
 
-if (checkingAuth) {
-    return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: "var(--color-paper)" }}
-      >
-        <p className="text-sm font-medium" style={{ color: "var(--color-ink-faint)" }}>
-          Checking login...
-        </p>
-      </div>
-    );
-  }
+
   // --- ADD THIS BLOCK RIGHT BEFORE "return (" ---
 const fieldStyle: React.CSSProperties = {
     background: "var(--color-surface-raised)",
@@ -967,7 +961,7 @@ if (checkingAuth) {
                       const targetUrl = formData.book_id
                         ? `${basePath}?bookId=${formData.book_id}`
                         : basePath;
-                      window.location.href = targetUrl;
+                      router.push(targetUrl);
                     }}
                     className="p-2.5 rounded-[var(--radius-md)] transition-all cursor-pointer flex items-center justify-center shrink-0"
                     style={{

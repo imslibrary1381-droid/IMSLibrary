@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
+type BookRow = {
+  id: number | string;
+  title: string;
+};
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong";
+}
+
 // GET: cascading dropdown support
 // - no params: return all books
 // - bookId only: return chapters for that book
@@ -165,11 +174,11 @@ export async function GET(request: Request) {
       select: { id: true, title: true },
       orderBy: { id: "asc" },
     });
-    const formatted = allBooks.map((b) => ({ book_id: b.id, title: b.title }));
+    const formatted = (allBooks as BookRow[]).map((b: BookRow) => ({ book_id: b.id, title: b.title }));
     return NextResponse.json(formatted);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching data:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -217,9 +226,9 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(newHeading, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Heading Create Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -262,9 +271,9 @@ export async function PUT(request: Request) {
     });
 
     return NextResponse.json(updatedHeading);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Heading Update Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -302,9 +311,9 @@ export async function DELETE(request: Request) {
     });
 
     return NextResponse.json({ message: "Heading moved to deleted items", heading: softDeleted });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Heading Delete Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -351,8 +360,8 @@ export async function PATCH(request: Request) {
     });
 
     return NextResponse.json(restored);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Heading Restore Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

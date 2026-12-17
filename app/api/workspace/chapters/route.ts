@@ -1,11 +1,15 @@
-
-
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+
 type BookOption = {
-      id: number;
-      title: string;
-    };
+  id: number;
+  title: string;
+};
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong";
+}
+
 // GET: if bookId is passed, return chapters for that book.
 // Otherwise return the list of books (for the dropdown).
 export async function GET(request: Request) {
@@ -20,7 +24,7 @@ export async function GET(request: Request) {
 
     const parsedUserId = parseInt(queryId);
 
-if (bookId) {
+    if (bookId) {
       const isDeletedView = searchParams.get("deleted") === "true";
 
       const chapters = await db.chapters.findMany({
@@ -43,8 +47,8 @@ if (bookId) {
     const formatted = allBooks.map((b) => ({ book_id: b.id, title: b.title }));
 
     return NextResponse.json(formatted);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -81,9 +85,9 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(newChapter, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Chapter Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -125,9 +129,9 @@ export async function PUT(request: Request) {
     });
 
     return NextResponse.json(updatedChapter);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Chapter Update Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -164,9 +168,9 @@ export async function DELETE(request: Request) {
     });
 
     return NextResponse.json({ message: "Chapter moved to deleted items", chapter: softDeleted });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Chapter Delete Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -216,8 +220,8 @@ export async function PATCH(request: Request) {
     });
 
     return NextResponse.json(restored);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Chapter Restore Error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
