@@ -2,7 +2,10 @@
 
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-
+type BookOption = {
+      id: number;
+      title: string;
+    };
 // GET: if bookId is passed, return chapters for that book.
 // Otherwise return the list of books (for the dropdown).
 export async function GET(request: Request) {
@@ -32,7 +35,7 @@ if (bookId) {
       return NextResponse.json(chapters);
     }
 
-    const allBooks = await db.books.findMany({
+    const allBooks: BookOption[] = await db.books.findMany({
       where: { user_id: parsedUserId },
       select: { id: true, title: true },
     });
