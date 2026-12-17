@@ -1,0 +1,138 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model users {
+  id              Int       @id @default(autoincrement())
+  username        String    @unique @db.VarChar(200)
+  email           String    @unique @db.VarChar(200)
+  password        String    @db.VarChar(200)
+  contact         String?   @db.VarChar(100)
+  status          String?   @default("A") @db.Char(1)
+  role            String?   @default("reader") @db.VarChar(50)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  deleted_at      DateTime? @db.Timestamptz(6)
+  username_handle String?   @unique(map: "unique_username_handle") @db.VarChar
+  books           books[]
+  series          series[]
+}
+
+model books {
+  id           Int        @id @default(autoincrement())
+  title        String     @db.VarChar(250)
+  author_name  String?    @db.VarChar(200)
+  status       String?    @default("A") @db.Char(1)
+  is_published Boolean?   @default(false)
+  user_id      Int
+  created_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime?  @db.Timestamptz(6)
+  publish_date DateTime?  @db.Timestamptz(6)
+  series_id    Int?
+  sort_order   Int?
+  series       series?    @relation(fields: [series_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_books_series")
+  users        users      @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "fk_books_users")
+  chapters     chapters[]
+}
+
+model chapters {
+  id           Int        @id @default(autoincrement())
+  title        String     @db.VarChar(250)
+  status       String?    @default("D") @db.Char(1)
+  sort_order   Int
+  is_published Boolean?   @default(false)
+  book_id      Int
+  created_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime?  @db.Timestamptz(6)
+  books        books      @relation(fields: [book_id], references: [id], onUpdate: NoAction, map: "fk_chapters_books")
+  headings     headings[]
+}
+
+model contents {
+  id           Int       @id @default(autoincrement())
+  heading_id   Int
+  content_text String
+  sort_order   Int       @default(1)
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+  sub_heading  String?
+  status       String?   @db.Char(1)
+  deleted_at   DateTime? @db.Timestamptz(6)
+  headings     headings  @relation(fields: [heading_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_content_headings")
+  pins         pins[]
+}
+
+model headings {
+  id           Int        @id @default(autoincrement())
+  title        String     @db.VarChar(250)
+  status       String?    @default("D") @db.Char(1)
+  sort_order   Int
+  is_published Boolean?   @default(false)
+  chapter_id   Int
+  created_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime?  @db.Timestamptz(6)
+  contents     contents[]
+  chapters     chapters   @relation(fields: [chapter_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_headings_chapters")
+}
+
+model pins {
+  id             Int              @id @default(autoincrement())
+  pin_id         String           @unique @db.VarChar(255)
+  content_id     Int
+  created_at     DateTime?        @default(now()) @db.Timestamptz(6)
+  pin_categories pin_categories[]
+  contents       contents         @relation(fields: [content_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_pins_contents")
+}
+
+model category_sources {
+  id               Int                @id @default(autoincrement())
+  category_id      Int
+  title            String?            @default("Untitled Source") @db.VarChar(300)
+  status           String?            @default("P") @db.Char(1)
+  sort_order       Int
+  created_at       DateTime?          @default(now()) @db.Timestamptz(6)
+  pin_categories   pin_categories     @relation(fields: [category_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_source_category")
+  source_citations source_citations[]
+}
+
+model pin_categories {
+  id               Int                @id @default(autoincrement())
+  pin_id           String             @db.VarChar(255)
+  title            String?            @default("Untitled Category") @db.VarChar(300)
+  status           String?            @default("P") @db.Char(1)
+  sort_order       Int
+  created_at       DateTime?          @default(now()) @db.Timestamptz(6)
+  category_sources category_sources[]
+  pins             pins               @relation(fields: [pin_id], references: [pin_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_category_pin")
+}
+
+model source_citations {
+  id               Int              @id @default(autoincrement())
+  source_id        Int
+  title            String?
+  image_paths      String[]         @default([])
+  links            String[]         @default([])
+  created_at       DateTime?        @default(now()) @db.Timestamptz(6)
+  category_sources category_sources @relation(fields: [source_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_citation_source")
+}
+
+model series {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(250)
+  description String?
+  status      String?   @default("A") @db.Char(1)
+  user_id     Int
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+  deleted_at  DateTime? @db.Timestamptz(6)
+  books       books[]
+  users       users     @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "fk_series_users")
+}

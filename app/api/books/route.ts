@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+export async function GET() {
+  try {
+    // 🎯 Public Feed: Fetch all books that aren't soft-deleted
+    const allBooks = await db.books.findMany({
+      where: {
+        deleted_at: null,
+        is_published: true,
+      },
+      select: {
+        id: true,
+        title: true,
+        author_name: true,
+        created_at: true,
+        is_published: true,
+        user_id: true,
+        users: {
+          select: {
+            username_handle: true,
+            username: true,
+          },
+        },
+      },
+      orderBy: { id: "desc" },
+    });
+
+    const backgroundColors = ["bg-orange-100", "bg-emerald-100", "bg-purple-100", "bg-blue-100"];
+
+    // Format the database records safely for the public cards UI
+    const formattedBooks = allBooks.map((book, index) => {
+      // Extract the year string safely from the timestamp to power the timeline sidebar
+      const bookYear = book.created_at
+        ? new Date(book.created_at).getFullYear().toString()
+        : '2026';
+
+      return {
+        id: book.id,
+        title: book.title,
+        author: book.author_name || book.users?.username || 'Anonymous Writer',
+        // 🎯 Include username_handle here
+        username_handle: book.users?.username_handle || '',
+        year: bookYear,
+        rating: (4.5 + (index % 5) * 0.1).toFixed(1),
+        color: backgroundColors[index % backgroundColors.length],
+      };
+    });
+
+    return NextResponse.json(formattedBooks);
+  } catch (error: any) {
+    console.error("Public Shelf Catalog Engine Error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
