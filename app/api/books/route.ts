@@ -1,10 +1,23 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
+type BookFeedItem = {
+  id: number | string;
+  title: string;
+  author_name: string | null;
+  created_at: Date | string | null;
+  is_published: boolean | null;
+  user_id: number | string | null;
+  users: {
+    username_handle: string | null;
+    username: string | null;
+  } | null;
+};
+
 export async function GET() {
   try {
     // 🎯 Public Feed: Fetch all books that aren't soft-deleted
-    const allBooks = await db.books.findMany({
+    const allBooks: BookFeedItem[] = await db.books.findMany({
       where: {
         deleted_at: null,
         is_published: true,
@@ -33,14 +46,14 @@ export async function GET() {
       // Extract the year string safely from the timestamp to power the timeline sidebar
       const bookYear = book.created_at
         ? new Date(book.created_at).getFullYear().toString()
-        : '2026';
+        : "2026";
 
       return {
         id: book.id,
         title: book.title,
-        author: book.author_name || book.users?.username || 'Anonymous Writer',
+        author: book.author_name || book.users?.username || "Anonymous Writer",
         // 🎯 Include username_handle here
-        username_handle: book.users?.username_handle || '',
+        username_handle: book.users?.username_handle || "",
         year: bookYear,
         rating: (4.5 + (index % 5) * 0.1).toFixed(1),
         color: backgroundColors[index % backgroundColors.length],
