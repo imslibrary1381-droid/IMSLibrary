@@ -292,20 +292,20 @@ export async function PUT(req: NextRequest) {
 
     // Gather reference images that were deleted by checking old record sets
     const oldRefImages: string[] = [];
-    existingBlock?.pins.forEach(p => p.pin_categories.forEach(c => c.category_sources.forEach(s => s.source_citations.forEach(cit => {
+    existingBlock?.pins.forEach((p: any)=> p.pin_categories.forEach((c: any)=> c.category_sources.forEach((s: any) => s.source_citations.forEach((cit: any) => {
       if (cit.image_paths) oldRefImages.push(...cit.image_paths);
     }))));
 
     const newRefImages: string[] = [];
     if (Array.isArray(annotations)) {
-      annotations.forEach(a => a.groups?.forEach((g: any) => g.items?.forEach((i: any) => {
+      annotations.forEach((a: any) => a.groups?.forEach((g: any) => g.items?.forEach((i: any) => {
         if (i.image_paths) newRefImages.push(...i.image_paths);
       })));
     }
     const orphanRefImages = oldRefImages.filter(img => !newRefImages.includes(img));
 
     // 2. Safe transaction processing blocks
-    await db.$transaction(async (tx) => {
+    await db.$transaction(async (tx: any) => {
       const parsedBlockId = parseInt(block_id, 10);
 const parsedHeadingId = parseInt(heading_id, 10);
 
