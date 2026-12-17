@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing Core Mandatory Parameters" }, { status: 400 });
     }
 
-    const savedResult = await db.$transaction(async (tx) => {
+    const savedResult = await db.$transaction(async (tx: any) => {
       // 1. Create content item block linked to the heading template
       const parsedHeadingId = parseInt(heading_id, 10);
 
