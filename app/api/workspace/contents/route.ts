@@ -3,6 +3,20 @@ import path from "path";
 import fs from "fs/promises";
 import { db } from "@/lib/db";
 
+
+
+type BlockItem = Record<string, any> & {
+  pins: PinItem[];
+};
+type PinCategoryItem = Record<string, any> & {
+  pin_id: number | string | { toString(): string };
+};
+
+type PinItem = Record<string, any> & {
+  pin_id: number | string | { toString(): string };
+  pin_categories: PinCategoryItem[];
+};
+
 function extractImagePathsFromHtml(html: string): string[] {
   if (!html) return [];
   const paths: string[] = [];
@@ -79,12 +93,12 @@ export async function GET(req: NextRequest) {
       });
 
       // Serialization safely preserves string types from database rows
-      const serializedBlocks = blocks.map(block => ({
+      const serializedBlocks = (blocks as BlockItem[]).map(block => ({
         ...block,
-        pins: block.pins.map(pin => ({
+        pins: block.pins.map((pin: PinItem) => ({
           ...pin,
           pin_id: pin.pin_id.toString(),
-          pin_categories: pin.pin_categories.map(cat => ({
+          pin_categories: pin.pin_categories.map((cat: PinCategoryItem) => ({
             ...cat,
             pin_id: cat.pin_id.toString(),
           }))
