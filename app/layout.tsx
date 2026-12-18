@@ -6,7 +6,7 @@ import "./globals.css";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
-import { LogOut, User, LogIn, Menu, X, Plus, Sun, Moon } from "lucide-react";
+import { LogOut, User, LogIn, Menu, X, Sun, Moon } from "lucide-react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -17,6 +17,11 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
+type NavLink = {
+  label: string;
+  href: string;
+};
 
 // Runs before React hydrates so the page never flashes the wrong theme
 // on load. Reads a saved choice first, falls back to OS preference.
@@ -40,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const [user, setUser] = useState<{ name: string } | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false); // Mobile drawer state
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -119,16 +124,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     }
   };
 
-  const navLinks = [
+  const navLinks: NavLink[] = [
     { label: "Home", href: "/" },
     { label: "Books", href: "/books" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
-    { label: "Test", href: "/test", disabled: true },
+    { label: "Workspace", href: "/workspace/contents" },
   ];
 
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
@@ -190,16 +195,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       className="relative text-sm font-semibold pb-1 transition-colors duration-200"
                       href={link.href}
                       style={{
-                        color: link.disabled
-                          ? "var(--color-ink-faint)"
-                          : pathname === link.href
-                          ? "var(--color-ink)"
-                          : "var(--color-ink-soft)",
-                        pointerEvents: link.disabled ? "none" : "auto",
+                        color:
+                          pathname === link.href
+                            ? "var(--color-ink)"
+                            : "var(--color-ink-soft)",
                       }}
                     >
                       {link.label}
-                      {pathname === link.href && !link.disabled && (
+                      {pathname === link.href && (
                         <span
                           className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full"
                           style={{ background: "var(--nav-active)" }}
@@ -224,18 +227,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               >
                 {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
               </button>
-
-              {/* Create Button */}
-              <Link
-                href="/workspace/contents"
-                className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] px-4 py-2 text-sm font-medium transition-colors"
-                style={{ background: "var(--color-ink)", color: "var(--color-surface)" }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-primary-dark)")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "var(--color-ink)")}
-              >
-                <Plus className="h-5 w-5 stroke-[2.5]" />
-                <span>Create</span>
-              </Link>
 
               <div
                 className="md:pl-6 py-1 flex justify-end items-center gap-x-3"
@@ -348,7 +339,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
 
-          {/* 📱 Mobile Dynamic Dropdown Nav Links Panel */}
+          {/* Mobile Dynamic Dropdown Nav Links Panel */}
           {mobileMenuOpen && (
             <div
               className="w-full md:hidden mt-3 pt-2 animate-in fade-in slide-in-from-top-4 duration-200"
@@ -360,10 +351,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     <Link
                       className="block px-3 py-2.5 rounded-xl text-sm font-bold transition-all"
                       href={link.href}
-                      style={{
-                        color: link.disabled ? "var(--color-ink-faint)" : "var(--color-ink-soft)",
-                        pointerEvents: link.disabled ? "none" : "auto",
-                      }}
+                      style={{ color: "var(--color-ink-soft)" }}
                     >
                       {link.label}
                     </Link>
