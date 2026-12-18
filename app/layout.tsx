@@ -6,7 +6,11 @@ import "./globals.css";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
-import { LogOut, User, LogIn, Menu, X, Sun, Moon } from "lucide-react";
+import {
+  LogOut, User, LogIn, Menu, X, Sun, Moon,
+  LayoutGrid, BookOpen, Library, Hash, Heading as HeadingIcon,
+  FileText, ArrowUpDown, ChevronDown,
+} from "lucide-react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,6 +38,21 @@ const THEME_INIT_SCRIPT = `
 })();
 `;
 
+const workspaceLinks = [
+  { label: "Books", href: "/workspace/books", icon: BookOpen },
+  { label: "Series", href: "/workspace/series", icon: Library },
+  { label: "Chapters", href: "/workspace/chapters", icon: Hash },
+  { label: "Headings", href: "/workspace/headings", icon: HeadingIcon },
+  { label: "Contents", href: "/workspace/contents", icon: FileText },
+];
+
+const sortLinks = [
+  { label: "Sort Books", href: "/workspace/books/sort" },
+  { label: "Sort Chapters", href: "/workspace/chapters/sort" },
+  { label: "Sort Headings", href: "/workspace/headings/sort" },
+  { label: "Sort Contents", href: "/workspace/contents/sort" },
+];
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -41,8 +60,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false); // Mobile drawer state
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const isWorkspace = pathname.startsWith("/workspace");
 
   // Pick up whatever the init script already applied to <html>, so React
   // state matches the DOM instead of overwriting it back to "light".
@@ -59,17 +82,27 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       document.documentElement.setAttribute("data-theme", next);
       try {
         localStorage.setItem("theme", next);
-      } catch (e) {
+      } catch {
         // ignore (e.g. private browsing)
       }
       return next;
     });
   };
 
-  // Automatically close mobile drawer when route changes
+  // Automatically close mobile drawer and workspace drawer when route changes
   useEffect(() => {
     setMobileMenuOpen(false);
+    setWorkspaceOpen(false);
   }, [pathname]);
+
+  // Close workspace drawer with Esc key
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setWorkspaceOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Check auth status dynamically
   useEffect(() => {
@@ -119,14 +152,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     }
   };
 
-  const navLinks: { label: string; href: string; disabled?: boolean }[]  = [
+  const navLinks: { label: string; href: string; disabled?: boolean }[] = [
     { label: "Home", href: "/" },
     { label: "Books", href: "/books" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
     { label: "Workspace", href: "/workspace/contents" },
   ];
-
 
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
@@ -149,8 +181,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           {/* Main Top Navbar Row */}
           <div className="w-full flex justify-between items-center">
-            {/* Left Side: Brand Logo and Title */}
+            {/* Left Side: Workspace Icon, Brand Logo and Title */}
             <div className="flex items-center gap-x-3 sm:gap-x-4">
+              {isWorkspace && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSortOpen(pathname.endsWith("/sort"));
+                    setWorkspaceOpen(true);
+                  }}
+                  aria-label="Open workspace menu"
+                  title="Workspace menu"
+                  className="flex items-center justify-center w-9 h-9 rounded-[var(--radius-md)] transition-all active:scale-95 shrink-0 cursor-pointer"
+                  style={{
+                    background: "var(--color-primary-tint)",
+                    color: "var(--color-primary-dark)",
+                    border: "1.5px solid var(--color-border)",
+                  }}
+                >
+                  <LayoutGrid size={18} />
+                </button>
+              )}
+
               <Link href="/" className="hover:scale-105 transition-transform duration-200 shrink-0">
                 <div
                   className="flex items-center justify-center rounded-[var(--radius-md)] w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] overflow-hidden"
@@ -165,7 +217,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   />
                 </div>
               </Link>
-              <div className="flex flex-col">
+              <div className={`${isWorkspace ? "hidden sm:flex" : "flex"} flex-col`}>
                 <h4
                   className="text-lg sm:text-xl font-black tracking-tight leading-tight"
                   style={{ color: "var(--color-ink)" }}
@@ -225,8 +277,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               >
                 {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
               </button>
-
-            
 
               <div
                 className="md:pl-6 py-1 flex justify-end items-center gap-x-3"
@@ -364,6 +414,121 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           )}
         </nav>
+
+        {/* ─── WORKSPACE DRAWER (overlay, does not resize the page) ─────── */}
+        {isWorkspace && (
+          <>
+            <div
+              onClick={() => setWorkspaceOpen(false)}
+              className="fixed inset-x-0 bottom-0 top-[74px] z-40 transition-opacity duration-200"
+              style={{
+                background: "rgba(0,0,0,0.45)",
+                opacity: workspaceOpen ? 1 : 0,
+                pointerEvents: workspaceOpen ? "auto" : "none",
+              }}
+            />
+            <aside
+              aria-hidden={!workspaceOpen}
+              className="fixed left-0 bottom-0 top-[74px] z-40 w-72 max-w-[85vw] overflow-y-auto transition-transform duration-200"
+              style={{
+                background: "var(--color-surface)",
+                borderRight: "1.5px solid var(--color-border)",
+                boxShadow: "var(--shadow-lg)",
+                transform: workspaceOpen ? "translateX(0)" : "translateX(-100%)",
+                visibility: workspaceOpen ? "visible" : "hidden",
+              }}
+            >
+              <div
+                className="flex items-center justify-between px-5 py-4"
+                style={{ borderBottom: "1.5px solid var(--color-border)" }}
+              >
+                <span
+                  className="text-xs font-bold uppercase tracking-wider"
+                  style={{ color: "var(--color-ink-soft)" }}
+                >
+                  Workspace
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceOpen(false)}
+                  aria-label="Close workspace menu"
+                  className="p-1 rounded-lg cursor-pointer"
+                  style={{ color: "var(--color-ink-soft)" }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="p-3 flex flex-col gap-1">
+                {workspaceLinks.map((item) => {
+                  const active = pathname === item.href;
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setWorkspaceOpen(false)}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] text-sm font-semibold transition-colors"
+                      style={{
+                        background: active ? "var(--color-primary-tint)" : "transparent",
+                        color: active ? "var(--color-primary-dark)" : "var(--color-ink-soft)",
+                      }}
+                    >
+                      <Icon size={16} />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+
+                {/* Sort: one item that opens a second menu */}
+                <button
+                  type="button"
+                  onClick={() => setSortOpen((v) => !v)}
+                  aria-expanded={sortOpen}
+                  className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[var(--radius-md)] text-sm font-semibold transition-colors cursor-pointer text-left"
+                  style={{ color: "var(--color-ink-soft)" }}
+                >
+                  <span className="flex items-center gap-3">
+                    <ArrowUpDown size={16} />
+                    Sort
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    style={{
+                      transform: sortOpen ? "rotate(180deg)" : "rotate(0deg)",
+                      transition: "transform 150ms ease",
+                    }}
+                  />
+                </button>
+
+                {sortOpen && (
+                  <div
+                    className="ml-5 pl-3 flex flex-col gap-1"
+                    style={{ borderLeft: "1.5px solid var(--color-border)" }}
+                  >
+                    {sortLinks.map((item) => {
+                      const active = pathname === item.href;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setWorkspaceOpen(false)}
+                          className="px-3 py-2 rounded-[var(--radius-md)] text-sm font-medium transition-colors"
+                          style={{
+                            background: active ? "var(--color-primary-tint)" : "transparent",
+                            color: active ? "var(--color-primary-dark)" : "var(--color-ink-soft)",
+                          }}
+                        >
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </aside>
+          </>
+        )}
 
         {/* ─── APP PAGE LAYOUT INJECTION CONTENT ─────────────────────────── */}
         <main className="flex-1 w-full flex flex-col">{children}</main>
